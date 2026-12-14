@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juno · Impersonation changes CSV · Prototype</title>
+<style>
+  :root {
+    --ink: #1d2433;
+    --muted: #5b6475;
+    --line: #dfe3ea;
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --accent: #2456d6;
+    --accent-soft: #e8eefc;
+    --warn: #8a5a00;
+    --warn-soft: #fff4dc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    font-size: 14px;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  main { padding: 20px 24px 40px; }
+  .banner {
+    background: var(--accent-soft);
+    border: 1px solid #c7d6f7;
+    color: #22418f;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  input[type="text"], input[type="date"], select {
+    padding: 7px 9px;
+    border: 1px solid #c9cfda;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    min-width: 150px;
+  }
+  .btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid #c9cfda;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn:hover { filter: brightness(0.97); }
+  .columns {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .columns summary { cursor: pointer; font-weight: 600; }
+  .columns .grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 8px;
+  }
+  .columns .grid label { display: flex; gap: 6px; align-items: center; color: var(--ink); }
+  .status { color: var(--muted); margin: 8px 0; }
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: auto;
+    max-height: 60vh;
+  }
+  table { border-collapse: collapse; width: 100%; min-width: 900px; }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    white-space: nowrap;
+    vertical-align: top;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: #f1f3f7;
+    cursor: pointer;
+    user-select: none;
+    z-index: 1;
+  }
+  thead th .arrow { color: var(--accent); margin-left: 4px; }
+  thead tr.filters th {
+    cursor: default;
+    top: 36px;
+    background: #fafbfc;
+    padding: 6px 8px;
+  }
+  thead tr.filters input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 7px;
+    font-size: 12px;
+    font-weight: normal;
+  }
+  tbody tr:hover { background: #fafcff; }
+  td.muted { color: var(--muted); }
+  .empty { text-align: center; padding: 30px; color: var(--muted); }
+  .hidden { display: none !important; }
+  .note {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Impersonation changes <span class="badge">Prototype</span></h1>
+    <p>Browse the change log, filter to one item, then download the matching rows as CSV.</p>
+  </div>
+  <div class="toolbar" style="margin:0">
+    <button class="btn" id="resetBtn">Reset filters</button>
+    <button class="btn primary" id="downloadBtn">Download CSV</button>
+  </div>
+</header>
+
+<main>
+  <div class="banner">
+    Sample data only. All names, IDs and IP addresses are made up for this prototype.
+  </div>
+
+  <div class="toolbar">
+    <div class="field">
+      <label for="dateFrom">Changed from</label>
+      <input type="date" id="dateFrom">
+    </div>
+    <div class="field">
+      <label for="dateTo">Changed to</label>
+      <input type="date" id="dateTo">
+    </div>
+    <div class="field">
+      <label for="actionFilter">Action</label>
+      <select id="actionFilter">
+        <option value="">All actions</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="globalSearch">Search all columns</label>
+      <input type="text" id="globalSearch" placeholder="e.g. jordan">
+    </div>
+  </div>
+
+  <details class="columns" id="columnPicker">
+    <summary>Columns shown (default set is on)</summary>
+    <div class="grid" id="columnToggles"></div>
+  </details>
+
+  <div class="status" id="status"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr id="headRow"></tr>
+        <tr class="filters" id="filterRow"></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    Default sort: newest first. Click a column header to sort by it.
+    The CSV contains every column in the order shown below, for the rows that pass the current filters.
+    Hidden columns are still included in the download.
+  </p>
+</main>
+
+<script>
+// ---- Column spec (mirrors the proposed layout in the skill file) ----
+// filter: "text" | "date" | "picklist" | "number"
+// def: shown by default
+const COLUMNS = [
+  { key: "time",        header: "Date and time (UTC)",   filter: "date",     def: true,  align: "left" },
+  { key: "impersonated",header: "Impersonated user",     filter: "text",     def: true  },
+  { key: "impersonator",header: "Impersonated by",       filter: "text",     def: true  },
+  { key: "action",      header: "Action",                filter: "picklist", def: true  },
+  { key: "field",       header: "Field changed",         filter: "text",     def: true  },
+  { key: "previous",    header: "Previous value",        filter: "text",     def: true  },
+  { key: "newValue",    header: "New value",             filter: "text",     def: true  },
+  { key: "tenant",      header: "Tenant",                filter: "text",     def: false },
+  { key: "sourceIp",    header: "Source IP (masked)",    filter: "text",     def: false },
+  { key: "eventId",     header: "Event ID",              filter: "text",     def: false }
+];
+
+// ---- Synthetic sample data (no real people or systems) ----
+const ROWS = [
+  { time: "2026-12-10T14:32:08Z", impersonated: "Alex Example",  impersonator: "Sam Support",  action: "Impersonation started", field: "",             previous: "",            newValue: "",              tenant: "Acme Demo", sourceIp: "10.0.x.x",   eventId: "evt-1001" },
+  { time: "2026-12-10T14:33:41Z", impersonated: "Alex Example",  impersonator: "Sam Support",  action: "Setting changed",       field: "Email digest",  previous: "Weekly",      newValue: "Daily",         tenant: "Acme Demo", sourceIp: "10.0.x.x",   eventId: "evt-1002" },
+  { time: "2026-12-10T14:35:02Z", impersonated: "Alex Example",  impersonator: "Sam Support",  action: "Impersonation ended",   field: "",             previous: "",            newValue: "",              tenant: "Acme Demo", sourceIp: "10.0.x.x",   eventId: "evt-1003" },
+  { time: "2026-12-11T09:05:17Z", impersonated: "Jordan Sample", impersonator: "Priya Demo",   action: "Impersonation started", field: "",             previous: "",            newValue: "",              tenant: "Globex Test", sourceIp: "10.1.x.x",  eventId: "evt-1004" },
+  { time: "2026-12-11T09:07:30Z", impersonated: "Jordan Sample", impersonator: "Priya Demo",   action: "Role changed",          field: "Role",          previous: "Viewer",      newValue: "Editor",        tenant: "Globex Test", sourceIp: "10.1.x.x",  eventId: "evt-1005" },
+  { time: "2026-12-11T09:12:44Z", impersonated: "Jordan Sample", impersonator: "Priya Demo",   action: "Impersonation ended",   field: "",             previous: "",            newValue: "",              tenant: "Globex Test", sourceIp: "10.1.x.x",  eventId: "evt-1006" },
+  { time: "2026-12-12T16:20:55Z", impersonated: "Casey Mock",    impersonator: "Sam Support",  action: "Impersonation started", field: "",             previous: "",            newValue: "",              tenant: "Acme Demo", sourceIp: "10.0.x.x",   eventId: "evt-1007" },
+  { time: "2026-12-12T16:24:09Z", impersonated: "Casey Mock",    impersonator: "Sam Support",  action: "Password reset",        field: "Password",      previous: "(hidden)",    newValue: "(hidden)",      tenant: "Acme Demo", sourceIp: "10.0.x.x",   eventId: "evt-1008" },
+  { time: "2026-12-12T16:26:31Z", impersonated: "Casey Mock",    impersonator: "Sam Support",  action: "Impersonation ended",   field: "",             previous: "",            newValue: "",              tenant: "Acme Demo", sourceIp: "10.0.x.x",   eventId: "evt-1009" },
+  { time: "2026-12-13T11:48:12Z", impersonated: "Riley Placeholder", impersonator: "Priya Demo", action: "Setting changed",    field: "Time zone",     previous: "UTC",         newValue: "CET",           tenant: "Globex Test", sourceIp: "10.1.x.x",  eventId: "evt-1010" }
+];
+
+// ---- State ----
+const state = {
+  visible: new Set(COLUMNS.filter(c => c.def).map(c => c.key)),
+  filters: {},          // key -> text
+  dateFrom: "",
+  dateTo: "",
+  action: "",
+  search: "",
+  sortKey: "time",
+  sortDir: -1           // -1 = newest first
+};
+
+const $ = id => document.getElementById(id);
+
+// ---- Build UI ----
+function buildControls() {
+  // action picklist
+  const actions = [...new Set(ROWS.map(r => r.action))].sort();
+  actions.forEach(a => {
+    const o = document.createElement("option");
+    o.value = a; o.textContent = a;
+    $("actionFilter").appendChild(o);
+  });
+
+  // column toggles
+  COLUMNS.forEach(c => {
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = state.visible.has(c.key);
+    cb.addEventListener("change", () => {
+      cb.checked ? state.visible.add(c.key) : state.visible.delete(c.key);
+      render();
+    });
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(c.header));
+    $("columnToggles").appendChild(label);
+  });
+}
+
+function renderHeaders() {
+  const head = $("headRow");
+  const filters = $("filterRow");
+  head.innerHTML = "";
+  filters.innerHTML = "";
+
+  COLUMNS.forEach(c => {
+    const th = document.createElement("th");
+    th.dataset.key = c.key;
+    th.textContent = c.header;
+    const arrow = document.createElement("span");
+    arrow.className = "arrow";
+    if (state.sortKey === c.key) arrow.textContent = state.sortDir === -1 ? "▼" : "▲";
+    th.appendChild(arrow);
+    th.addEventListener("click", () => {
+      if (state.sortKey === c.key) state.sortDir *= -1;
+      else { state.sortKey = c.key; state.sortDir = 1; }
+      render();
+    });
+    if (!state.visible.has(c.key)) th.classList.add("hidden");
+    head.appendChild(th);
+
+    // per-column filter cell
+    const fth = document.createElement("th");
+    fth.dataset.key = c.key;
+    if (c.key === "action") {
+      // handled by top picklist, keep an empty cell to align columns
+    } else if (c.key === "time") {
+      fth.textContent = "Use date fields above";
+      fth.style.color = "#8a93a6";
+      fth.style.fontWeight = "normal";
+    } else {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Filter…";
+      input.value = state.filters[c.key] || "";
+      input.addEventListener("input", () => {
+        state.filters[c.key] = input.value;
+        render(true);
+      });
+      fth.appendChild(input);
+    }
+    if (!state.visible.has(c.key)) fth.classList.add("hidden");
+    filters.appendChild(fth);
+  });
+}
+
+// ---- Filtering ----
+function passes(row) {
+  if (state.action && row.action !== state.action) return false;
+
+  if (state.dateFrom) {
+    if (row.time.slice(0, 10) < state.dateFrom) return false;
+  }
+  if (state.dateTo) {
+    if (row.time.slice(0, 10) > state.dateTo) return false;
+  }
+
+  for (const [key, text] of Object.entries(state.filters)) {
+    if (!text) continue;
+    const value = String(row[key] ?? "").toLowerCase();
+    if (!value.includes(text.toLowerCase())) return false;
+  }
+
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    const hit = COLUMNS.some(c => String(row[c.key] ?? "").toLowerCase().includes(q));
+    if (!hit) return false;
+  }
+  return true;
+}
+
+function filteredRows() {
+  return ROWS
+    .filter(passes)
+    .sort((a, b) => {
+      const av = a[state.sortKey] ?? "";
+      const bv = b[state.sortKey] ?? "";
+      return (av < bv ? -1 : av > bv ? 1 : 0) * state.sortDir;
+    });
+}
+
+// ---- Render body ----
+function formatTime(iso) {
+  // "2026-12-10T14:32:08Z" -> "2026-12-10 14:32:08"
+  return iso.replace("T", " ").replace("Z", "");
+}
+
+function renderBody() {
+  const body = $("tableBody");
+  body.innerHTML = "";
+  const rows = filteredRows();
+
+  if (rows.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = state.visible.size;
+    td.className = "empty";
+    td.textContent = "No changes match these filters.";
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    COLUMNS.forEach(c => {
+      if (!state.visible.has(c.key)) return;
+      const td = document.createElement("td");
+      td.textContent = c.key === "time" ? formatTime(r.time) : (r[c.key] ?? "");
+      if (["tenant", "sourceIp", "eventId"].includes(c.key)) td.classList.add("muted");
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+
+  $("status").textContent = `Showing ${rows.length} of ${ROWS.length} changes.`;
+}
+
+function render(keepFocus) {
+  // keep focus on a filter input while typing
+  const active = document.activeElement;
+  const activeKey = active && active.closest && active.closest("#filterRow th")
+    ? active.closest("th").dataset.key : null;
+  const caret = active && active.selectionStart;
+
+  renderHeaders();
+  renderBody();
+
+  if (keepFocus && activeKey) {
+    const input = document.querySelector(`#filterRow th[data-key="${activeKey}"] input`);
+    if (input) { input.focus(); input.setSelectionRange(caret, caret); }
+  }
+}
+
+// ---- CSV download ----
+function csvEscape(value) {
+  const s = String(value ?? "");
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function downloadCsv() {
+  const rows = filteredRows();
+  const lines = [];
+  // Column order as specified, all columns (hidden ones included)
+  lines.push(COLUMNS.map(c => csvEscape(c.header)).join(","));
+  rows.forEach(r => {
+    lines.push(COLUMNS.map(c => {
+      const v = c.key === "time" ? formatTime(r.time) : r[c.key];
+      return csvEscape(v);
+    }).join(","));
+  });
+  // UTF-8 BOM so Excel opens non-ASCII names correctly
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "impersonation-changes-sample.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// ---- Wire up ----
+["dateFrom", "dateTo"].forEach(id => $(id).addEventListener("change", e => {
+  state[id] = e.target.value; render();
+}));
+$("actionFilter").addEventListener("change", e => { state.action = e.target.value; render(); });
+$("globalSearch").addEventListener("input", e => { state.search = e.target.value.trim(); render(true); });
+$("downloadBtn").addEventListener("click", downloadCsv);
+$("resetBtn").addEventListener("click", () => {
+  state.filters = {}; state.dateFrom = ""; state.dateTo = "";
+  state.action = ""; state.search = ""; state.sortKey = "time"; state.sortDir = -1;
+  $("dateFrom").value = ""; $("dateTo").value = "";
+  $("actionFilter").value = ""; $("globalSearch").value = "";
+  render();
+});
+
+buildControls();
+render();
+</script>
+</body>
+</html>
